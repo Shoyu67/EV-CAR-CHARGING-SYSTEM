@@ -184,13 +184,13 @@ int main(void) {
     signal(SIGPIPE, SIG_IGN);
 
     db_host = getenv("DB_HOST");
-    if (!db_host) db_host = "host.docker.internal";
+    if (!db_host) db_host = "mysql";
 
     db_user = getenv("DB_USER");
     if (!db_user) db_user = "root";
 
     db_password = getenv("DB_PASSWORD");
-    if (!db_password) db_password = "";
+    if (!db_password) db_password = "root123";
 
     db_name = getenv("DB_NAME");
     if (!db_name) db_name = "ev_charging";

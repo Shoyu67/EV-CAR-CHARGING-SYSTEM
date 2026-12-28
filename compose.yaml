@@ -1,29 +1,91 @@
 
 services:
+  # C SERVER
   c-server:
     build:
       context: .
       dockerfile: dockerfile_server.c
+    container_name: c-server
     ports:
       - "5001:5001"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    environment:
-      DB_HOST: host.docker.internal
-      DB_USER: root
-      DB_PASSWORD: ""
-      DB_NAME: ev_charging
+    networks:
+      - ev-network
 
+  # C CLIENT
+  c-client:
+    build:
+      context: .
+      dockerfile: dockerfile_client.c
+    container_name: c-client
+    stdin_open: true
+    tty: true
+    depends_on:
+      - c-server
+    networks:
+      - ev-network
+
+  # PYTHON SERVER
   py-server:
     build:
       context: .
       dockerfile: dockerfile_server.py
+    container_name: py-server
     ports:
       - "5002:5002"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    networks:
+      - ev-network
+
+  # PYTHON CLIENT
+  py-client:
+    build:
+      context: .
+      dockerfile: dockerfile_client.py
+    container_name: py-client
+    stdin_open: true
+    tty: true
+    depends_on:
+      - py-server
+    networks:
+      - ev-network
+
+  # MYSQL DATABASE
+  mysql:
+    image: mysql:8.0
+    container_name: ev-mysql
+    restart: always
     environment:
-      DB_HOST: host.docker.internal
-      DB_USER: root
-      DB_PASSWORD: ""
-      DB_NAME: ev_charging
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: ev_charging
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - "./MYSQL database.sql:/docker-entrypoint-initdb.d/init.sql:ro"
+    networks:
+      - ev-network
+
+  # PHPMYADMIN
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: ev-phpmyadmin
+    restart: always
+    depends_on:
+      - mysql
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: root123
+    ports:
+      - "8080:80"
+    networks:
+      - ev-network
+
+# DOCKER NETWORK
+networks:
+  ev-network:
+    driver: bridge
+
+# PERSISTENT DATABASE STORAGE
+volumes:
+  mysql-data:

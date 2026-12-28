@@ -13,10 +13,10 @@ PORT = int(os.getenv("PORT", "5002"))
 
 # XAMPP MYSQL CONFIGURATION
 DB_CONFIG = {
-    "host": os.getenv("DB_HOST", "host.docker.internal"),
+    "host": os.getenv("DB_HOST", "mysql"),
     "port": int(os.getenv("DB_PORT", "3306")),
     "user": os.getenv("DB_USER", "root"),
-    "password": os.getenv("DB_PASSWORD", ""),
+    "password": os.getenv("DB_PASSWORD", "root123"),
     "database": os.getenv("DB_NAME", "ev_charging"),
 }
 

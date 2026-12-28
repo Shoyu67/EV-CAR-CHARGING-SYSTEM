@@ -1,10 +1,10 @@
 import socket
 
-SERVER_HOST = "localhost"
+SERVER_HOST = "py-server"
 SERVER_PORT = 5002
 
 
-def main():py 
+def main(): 
     print("=== EV Charging System (Python Client) ===")
     username = input("Enter username: ").strip()
     if not username or "|" in username or len(username) > 100:
