@@ -1,4 +1,3 @@
-
 import os
 import socket
 import threading
@@ -20,7 +19,8 @@ DB_CONFIG = {
     "database": os.getenv("DB_NAME", "ev_charging"),
 }
 
-RATE_PER_MINUTE = Decimal("1.00")
+RATE_PER_INTERVAL = Decimal("0.70")
+POINTS_PER_INTERVAL = Decimal("0.2")
 UPDATE_SECONDS = 30
 
 
@@ -62,7 +62,7 @@ def start_session(username):
         "VALUES (%s, 0, 'ACTIVE', NOW(), NOW())",
         (username,)
     )
-    return f"OK: Charging started for {username}. Rate: RM1.00/minute."
+    return f"OK: Charging started for {username}. Rate: RM0.70/30 seconds."
 
 
 def current_session(username):
@@ -86,9 +86,11 @@ def get_status(username):
         return f"OK: No active session. Total points: {totals}."
 
     seconds = int(row["duration_seconds"])
-    minutes = (seconds + 59) // 60
+    intervals = seconds // 30
+    charge = Decimal(intervals) * RATE_PER_INTERVAL
+
     return (f"OK: ACTIVE | User: {username} | Elapsed: {seconds}s "
-            f"({minutes} billable minute(s)) | Current charge: RM{Decimal(minutes):.2f} "
+            f"({intervals} charging interval(s)) | Current charge: RM{charge:.2f} "
             f"| Session points: {row['points']}")
 
 
@@ -100,7 +102,7 @@ def stop_session(username):
     execute(
         "UPDATE charging_records SET status='COMPLETED', ended_at=NOW(), "
         "duration_seconds=TIMESTAMPDIFF(SECOND, started_at, NOW()), "
-        "amount_rm=CEIL(TIMESTAMPDIFF(SECOND, started_at, NOW()) / 60.0) * 1.00, "
+        "amount_rm=FLOOR(TIMESTAMPDIFF(SECOND, started_at, NOW()) / 30) * 0.70, "
         "datetime_stamp=NOW() WHERE session_id=%s",
         (row["session_id"],)
     )
@@ -111,10 +113,10 @@ def stop_session(username):
     )[0]
 
     seconds = int(final["duration_seconds"])
-    billable_minutes = (seconds + 59) // 60
+    intervals = seconds // 30
 
     return (f"OK: Charging stopped | User: {username} | Duration: {seconds}s "
-            f"({billable_minutes} billable minute(s)) | "
+            f"({intervals} charging interval(s)) | "
             f"Payment: RM{Decimal(str(final['amount_rm'])):.2f} | "
             f"Points earned: {final['points']}")
 
@@ -158,9 +160,10 @@ def points_updater():
         time.sleep(UPDATE_SECONDS)
         try:
             execute(
-                "UPDATE charging_records SET points=points+1, "
+                "UPDATE charging_records SET "
+                "points=FLOOR(TIMESTAMPDIFF(SECOND, started_at, NOW()) / 30) * 0.2, "
                 "duration_seconds=TIMESTAMPDIFF(SECOND, started_at, NOW()), "
-                "amount_rm=CEIL(TIMESTAMPDIFF(SECOND, started_at, NOW()) / 60.0) * 1.00, "
+                "amount_rm=FLOOR(TIMESTAMPDIFF(SECOND, started_at, NOW()) / 30) * 0.70, "
                 "datetime_stamp=NOW() WHERE status='ACTIVE'"
             )
         except mysql.connector.Error as exc:

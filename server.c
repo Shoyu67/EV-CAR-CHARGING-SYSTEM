@@ -43,10 +43,12 @@ int db_exec(const char *query) {
 void *points_updater(void *arg) {
     (void)arg;
     const char *query =
-        "UPDATE charging_records SET points=points+1,"
+        "UPDATE charging_records SET "
+        "points=FLOOR(TIMESTAMPDIFF(SECOND,started_at,NOW())/30)*0.2,"
         "duration_seconds=TIMESTAMPDIFF(SECOND,started_at,NOW()),"
-        "amount_rm=CEIL(TIMESTAMPDIFF(SECOND,started_at,NOW())/60.0)*1.00,"
+        "amount_rm=FLOOR(TIMESTAMPDIFF(SECOND,started_at,NOW())/30)*0.70,"
         "datetime_stamp=NOW() WHERE status='ACTIVE'";
+
     while (1) {
         sleep(UPDATE_SECONDS);
         db_exec(query);
@@ -103,7 +105,7 @@ void handle_command(int fd, char *line) {
                     "INSERT INTO charging_records (`user`,points,status,started_at,datetime_stamp) "
                     "VALUES ('%s',0,'ACTIVE',NOW(),NOW())", username);
                 if (mysql_query(conn, query) == 0)
-                    send_text(fd, "OK: Charging started. Rate: RM1.00/minute.");
+                    send_text(fd, "OK: Charging started. Rate: RM0.70/30 seconds.");
                 else send_text(fd, "ERROR: Could not start charging.");
                 mysql_close(conn);
                 return;
@@ -113,8 +115,10 @@ void handle_command(int fd, char *line) {
         snprintf(query, sizeof(query),
             "UPDATE charging_records SET status='COMPLETED',ended_at=NOW(),"
             "duration_seconds=TIMESTAMPDIFF(SECOND,started_at,NOW()),"
-            "amount_rm=CEIL(TIMESTAMPDIFF(SECOND,started_at,NOW())/60.0)*1.00,"
+            "amount_rm=FLOOR(TIMESTAMPDIFF(SECOND,started_at,NOW())/30)*0.70,"
+            "points=FLOOR(TIMESTAMPDIFF(SECOND,started_at,NOW())/30)*0.2,"
             "datetime_stamp=NOW() WHERE `user`='%s' AND status='ACTIVE'", username);
+
         if (mysql_query(conn, query) == 0 && mysql_affected_rows(conn) > 0) {
             snprintf(query, sizeof(query),
                 "SELECT duration_seconds,amount_rm,points FROM charging_records "

@@ -1,4 +1,3 @@
-
 services:
   # C SERVER
   c-server:
