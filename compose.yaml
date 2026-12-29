@@ -80,6 +80,22 @@ services:
     networks:
       - ev-network
 
+
+# WEB DASHBOARD
+  web-dashboard:
+    build:
+      context: ./web-dashboard
+      dockerfile: dockerfile_dashboard
+    container_name: ev-web-dashboard
+    restart: always
+    depends_on:
+      - mysql
+    ports:
+      - "8082:80"
+    networks:
+      - ev-network
+
+
 # DOCKER NETWORK
 networks:
   ev-network:
@@ -88,3 +104,4 @@ networks:
 # PERSISTENT DATABASE STORAGE
 volumes:
   mysql-data:
+

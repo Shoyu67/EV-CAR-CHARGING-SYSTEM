@@ -154,20 +154,29 @@ def process_command(command):
         return f"ERROR: Database problem: {exc}"
 
 
+
 def points_updater():
-    # Update active users every 30 seconds.
+    # Update all active charging sessions every 30 seconds.
     while True:
         time.sleep(UPDATE_SECONDS)
+
         try:
             execute(
                 "UPDATE charging_records SET "
                 "points=FLOOR(TIMESTAMPDIFF(SECOND, started_at, NOW()) / 30) * 0.2, "
                 "duration_seconds=TIMESTAMPDIFF(SECOND, started_at, NOW()), "
                 "amount_rm=FLOOR(TIMESTAMPDIFF(SECOND, started_at, NOW()) / 30) * 0.70, "
-                "datetime_stamp=NOW() WHERE status='ACTIVE'"
+                "datetime_stamp=NOW() "
+                "WHERE status='ACTIVE'"
             )
+
+            print(
+                "[LIVE MONITOR] All active charging sessions updated successfully.",
+                flush=True
+            )
+
         except mysql.connector.Error as exc:
-            print(f"Points updater database error: {exc}", flush=True)
+            print(f"[LIVE MONITOR] Database error: {exc}", flush=True)
 
 
 def handle_client(conn, address):
